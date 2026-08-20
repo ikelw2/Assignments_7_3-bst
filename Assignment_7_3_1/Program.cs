@@ -1,6 +1,14 @@
 ﻿using System.ComponentModel;
 using Spectre.Console;
 
+
+
+
+/// <summary>
+/// /////////////  My Solution to Searching BST is in lines 66-81  ///////////////////////////////////////
+/// </summary>
+/// 
+
 class Program
 {
     static void Main(string[] args)
@@ -34,12 +42,12 @@ class Program
                 myTree.AddNode(myTree, r);
             }
 
-            //Console.WriteLine("PreOrder:");
-            //myTreeTools.walkPreOrder(myTree);
-            //Console.WriteLine("\nInOrder:");
-            //myTreeTools.WalkInOrder(myTree);
-            //Console.WriteLine("\nPostOrder:");
-            //myTreeTools.WalkPostOrder(myTree);
+            Console.Write("PreOrder:    ");
+            myTreeTools.walkPreOrder(myTree);
+            Console.Write("\nInOrder:   ");
+            myTreeTools.WalkInOrder(myTree);
+            Console.Write("\nPostOrder: ");
+            myTreeTools.WalkPostOrder(myTree);
 
 
             //Console.WriteLine();
@@ -57,7 +65,6 @@ class Program
 
     }
 }
-
 ///////////////////////////////////////////////////////////////////////
 public class TreeTools
 {
@@ -271,12 +278,13 @@ public class TreeNode
 // /////////////////////////////////////////////////////////
 // /////////////////////////////////////////////////////////// below is not my code,
 // just entered it from google to view cool visual of bst, and how to implement it
+// I added some adjustments to make it better looking from UI perspective
 
 
 public class TreePrinter
 {
     private int _currentColumn = 0;
-    private int ColumnMultiplier = 4; // Spacing scale (5 characters per column)
+    private int ColumnMultiplier = 3; // Spacing scale
 
     // 1. Assign Grid Coordinates
     public void AssignCoordinates(TreeNode root)
@@ -348,11 +356,16 @@ public class TreePrinter
 
         // 1. Assign coordinates to every node
         _currentColumn = 0;
+        int startingRow = 3;
         CalculateCoordinates(root, 0);
 
         // 2. Setup level-by-level traversal
-        Queue<TreeNode> queue = new Queue<TreeNode>();
-        queue.Enqueue(root);
+        //Queue<TreeNode> queue = new Queue<TreeNode>();
+        //queue.Enqueue(root);
+        Queue<(TreeNode Node, Direction Relation)> queue = new Queue<(TreeNode, Direction)>();
+        queue.Enqueue((root, Direction.Root));
+
+        AnsiConsole.Cursor.Hide();
 
         int maxRowReached = 0;
 
@@ -362,11 +375,14 @@ public class TreePrinter
 
             for (int i = 0; i < levelSize; i++)
             {
-                TreeNode node = queue.Dequeue();
-                maxRowReached = Math.Max(maxRowReached, node.Row);
+                //TreeNode node = queue.Dequeue();
+                //maxRowReached = Math.Max(maxRowReached, node.Row);
+                var currentItem = queue.Dequeue();
+                TreeNode node = currentItem.Node;
+                Direction relation = currentItem.Relation;
 
                 // Calculate the actual screen row location (doubled to make room for branch lines)
-                int screenRow = node.Row * 2;
+                int screenRow = (node.Row * 2) + startingRow;
                 int parentX = node.Column * ColumnMultiplier;
 
                 if (parentX > 115)
@@ -378,8 +394,17 @@ public class TreePrinter
                 }
                 
                 // Print the Node Value
+                //Console.SetCursorPosition(parentX, screenRow);
+                //AnsiConsole.Markup($"[red]{node.Val}[/]");
+
+                // Print the Node Value
+                string color = "red";
+                if (relation == Direction.Left)
+                    color = "green";
+                if (relation == Direction.Right)
+                    color = "yellow";
                 Console.SetCursorPosition(parentX, screenRow);
-                AnsiConsole.Markup($"[red]{node.Val}[/]");
+                AnsiConsole.Markup($"[{color}]{node.Val}[/]");
 
                 // Draw Left Branch
                 if (node.Left != null)
@@ -390,7 +415,7 @@ public class TreePrinter
 
                     Console.SetCursorPosition(branchX, screenRow + 1);
                     AnsiConsole.Markup("[green]/[/]");
-                    queue.Enqueue(node.Left);
+                    queue.Enqueue((node.Left, Direction.Left));
                 }
 
                 // Draw Right Branch
@@ -402,13 +427,14 @@ public class TreePrinter
 
                     Console.SetCursorPosition(branchX, screenRow + 1);
                     AnsiConsole.Markup("[yellow]\\[/]");
-                    queue.Enqueue(node.Right);
+                    queue.Enqueue((node.Right, Direction.Right));
                 }
             }
         }
 
         // Place cursor safely below the printed tree
         Console.SetCursorPosition(0, (maxRowReached * 2) + 3);
+        AnsiConsole.Cursor.Show();
     }
 
     private void CalculateCoordinates(TreeNode node, int currentDepth)
